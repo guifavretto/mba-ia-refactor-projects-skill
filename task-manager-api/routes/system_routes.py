@@ -1,0 +1,7 @@
+from flask import Blueprint
+from controllers import SystemController
+
+system_bp = Blueprint("system", __name__)
+
+system_bp.add_url_rule("/", "index", SystemController.index, methods=["GET"])
+system_bp.add_url_rule("/health", "health", SystemController.health, methods=["GET"])

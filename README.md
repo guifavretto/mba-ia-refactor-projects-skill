@@ -1,448 +1,444 @@
-# Criação de Skills — Refatoração Arquitetural Automatizada
+# Criação de Skills — Refatoração Arquitetural Automatizada (`refactor-arch`)
 
-Ao longo do curso você aprendeu o que são Skills e como elas permitem que um agente de IA atue como um especialista em tarefas específicas. Agora imagine o seguinte cenário: você herdou 3 projetos legados com problemas de arquitetura, segurança e qualidade de código. Revisar e corrigir tudo manualmente levaria dias.
+Implementação completa do desafio **Criação de Skills — Refatoração Arquitetural Automatizada** (MBA Full Cycle — Desenvolvimento de Software e Aplicações com IA), utilizando o padrão aberto de skills (`.agents/skills/refactor-arch/`), compatível com **Gemini CLI**, **OpenAI Codex** e **Antigravity**.
 
-Neste desafio, você vai criar uma Skill que automatiza esse processo — analisando, auditando e refatorando qualquer projeto para o padrão MVC, independente da tecnologia.
+A skill `refactor-arch` automatiza a análise, auditoria e refatoração arquitetural para o padrão **MVC (Model-View-Controller)** de forma agnóstica de tecnologia, validada em 3 projetos legados distintos:
 
-## Objetivo
-
-Você deve entregar uma Skill capaz de:
-
-- Analisar uma codebase detectando linguagem, framework e arquitetura atual
-- Identificar anti-patterns e code smells, classificando por severidade com arquivo e linha exatos
-- Gerar um relatório de auditoria estruturado com todos os achados
-- Refatorar o projeto para o padrão MVC (Model-View-Controller), eliminando os problemas encontrados
-- Validar o resultado garantindo que a aplicação continua funcionando após as mudanças
-
-A skill deve ser agnóstica de tecnologia, funcionando com diferentes linguagens e frameworks.
-
-## Contexto
-
-### Definição de Severidades
-
-Para padronizar a sua auditoria e os relatórios gerados pela IA, utilize a seguinte escala de classificação baseada em problemas de MVC e SOLID:
-
-- **CRITICAL:** Falhas graves de arquitetura ou segurança que impedem o funcionamento correto, expõem dados sensíveis (ex: credenciais hardcoded, SQL Injection) ou violam completamente a separação de responsabilidades (ex: "God Class" contendo banco de dados, lógicas complexas e roteamento no mesmo arquivo).
-- **HIGH:** Fortes violações do padrão MVC ou princípios SOLID que dificultam muito a manutenção e testes (ex: lógicas de negócio pesadas presas dentro de Controllers, forte acoplamento sem Injeção de Dependência, ou uso de estado global mutável em toda a aplicação).
-- **MEDIUM:** Problemas de padronização, duplicação de código ou gargalos de performance moderada (ex: Queries N+1 no banco de dados, uso inadequado de middlewares, validações ausentes nas rotas).
-- **LOW:** Melhorias de legibilidade, nomenclatura de variáveis ruins, ou "magic numbers" soltos pelo código.
-
-### Exemplo de Uso no CLI
-
-```bash
-# Executar a skill no projeto com problemas
-cd code-smells-project
-claude "/refactor-arch"
-```
-
-```
-================================
-PHASE 1: PROJECT ANALYSIS
-================================
-Language:      Python
-Framework:      Flask 3.1.1
-Dependencies:  flask-cors
-Domain:        E-commerce API (produtos, pedidos, usuários)
-Architecture:  Monolítica — tudo em 4 arquivos, sem separação de camadas
-Source files:  4 files analyzed
-DB tables:     produtos, usuarios, pedidos, itens_pedido
-================================
-```
-
-```
-================================
-ARCHITECTURE AUDIT REPORT
-================================
-Project: code-smells-project
-Stack:   Python + Flask
-Files:   4 analyzed | ~800 lines of code
-
-## Summary
-CRITICAL: 4 | HIGH: 5 | MEDIUM: 2 | LOW: 3
-
-## Findings
-
-### [CRITICAL] God Class / God Method
-File: models.py:1-350
-Description: Arquivo único contém toda lógica de negócio, queries SQL, validação e formatação para 4 domínios diferentes.
-Impact: Impossível testar em isolamento, qualquer mudança afeta tudo.
-Recommendation: Separar em models e controllers por domínio.
-
-### [CRITICAL] Hardcoded Credentials
-File: app.py:8
-Description: SECRET_KEY hardcoded como 'minha-chave-super-secreta-123'
-...
-
-================================
-Total: 14 findings
-================================
-
-Phase 2 complete. Proceed with refactoring (Phase 3)? [y/n]
-> y
-```
-
-```
-[... refatoração executada ...]
-
-================================
-PHASE 3: REFACTORING COMPLETE
-================================
-## New Project Structure
-src/
-├── config/settings.py
-├── models/
-│   ├── produto_model.py
-│   └── usuario_model.py
-├── views/
-│   └── routes.py
-├── controllers/
-│   ├── produto_controller.py
-│   └── pedido_controller.py
-├── middlewares/error_handler.py
-└── app.py (composition root)
-
-## Validation
-  ✓ Application boots without errors
-  ✓ All endpoints respond correctly
-  ✓ Zero anti-patterns remaining
-================================
-```
-
-## Tecnologias obrigatórias
-
-- **Ferramenta:** uma das três opções abaixo (não são aceitas outras ferramentas):
-  - Claude Code
-  - Gemini CLI
-  - OpenAI Codex
-- **Recurso:** Custom Skills (ou o equivalente na ferramenta escolhida)
-- **Formato dos arquivos de referência:** Markdown
-- **Projetos-alvo:** Python/Flask (2 projetos) e Node.js/Express (1 projeto) (fornecidos no repositório base)
-
-> **Nota sobre a ferramenta:** Os exemplos deste documento usam o Claude Code (`.claude/skills/`) como referência, pois é a ferramenta utilizada no curso. Se você optar por Gemini CLI ou Codex, adapte o nome da pasta e o comando de invocação conforme a convenção dela — o conceito de skill e a estrutura interna (SKILL.md + arquivos de referência) permanecem os mesmos.
-
-## Requisitos
-
-### 1. Análise Manual dos Projetos
-
-Antes de criar a skill, você deve entender os problemas que ela vai resolver.
-
-**Tarefas:**
-
-- Analisar o projeto `code-smells-project/` (Python/Flask — API de E-commerce)
-- Analisar o projeto `ecommerce-api-legacy/` (Node.js/Express — LMS API com fluxo de checkout)
-- Analisar o projeto `task-manager-api/` (Python/Flask — API de Task Manager)
-
-Para cada projeto, identificar e documentar no mínimo 5 problemas, incluindo pelo menos:
-
-- 1 de severidade CRITICAL ou HIGH
-- 2 de severidade MEDIUM
-- 2 de severidade LOW
-
-Documentar os achados na seção "Análise Manual" do seu `README.md`
-
-> **Dica:** Não precisa encontrar todos os problemas — foque nos que têm maior impacto arquitetural. Use os projetos como insumo para entender quais padrões sua skill precisa detectar.
-
-> **Por que 3 projetos?** Dois são Python/Flask (com níveis de organização diferentes) e um é Node.js/Express. Sua skill precisa funcionar nos 3 para provar que é verdadeiramente agnóstica de tecnologia — lidando tanto com código completamente desestruturado quanto com projetos que já possuem alguma separação de camadas.
-
-### 2. Criação da Skill
-
-Agora que você conhece os problemas, crie uma skill que os detecte, gere um relatório de auditoria e corrija automaticamente.
-
-**Tarefas:**
-
-Criar a skill dentro do projeto `code-smells-project/` e implementar o SKILL.md com 3 fases sequenciais:
-
-- **Fase 1 — Análise:** Detectar stack, mapear arquitetura atual, imprimir resumo
-- **Fase 2 — Auditoria:** Cruzar código contra catálogo de anti-patterns, gerar relatório, pedir confirmação
-- **Fase 3 — Refatoração:** Reestruturar para o padrão MVC, validar que funciona
-
-Criar arquivos de referência em Markdown que forneçam à skill o conhecimento necessário para executar as 3 fases. Os arquivos devem cobrir **obrigatoriamente** as seguintes áreas de conhecimento:
-
-| Área de conhecimento | O que deve conter |
-|---|---|
-| Análise de projeto | Heurísticas para detecção de linguagem, framework, banco de dados e mapeamento de arquitetura |
-| Catálogo de anti-patterns | Anti-patterns com sinais de detecção e classificação de severidade |
-| Template de relatório | Formato padronizado do relatório de auditoria (Fase 2) |
-| Guidelines de arquitetura | Regras do padrão MVC alvo (camadas Models, Views/Routes e Controllers, responsabilidades de cada uma) |
-| Playbook de refatoração | Padrões concretos de transformação para cada anti-pattern (com exemplos de código) |
-
-> **Nota:** Você tem liberdade para organizar os arquivos de referência como preferir — pode usar os nomes e a quantidade de arquivos que fizer sentido para sua skill. O importante é que todas as 5 áreas de conhecimento estejam cobertas. O nome da skill (`refactor-arch`) e o arquivo `SKILL.md` são obrigatórios e não devem ser alterados. O path da skill segue a convenção da ferramenta escolhida (no Claude Code, por exemplo, é `.claude/skills/refactor-arch/`).
-
-**Requisitos da skill:**
-
-- Deve ser agnóstica de tecnologia — deve funcionar corretamente nos 3 projetos fornecidos, independente da stack ou nível de organização
-- O catálogo de anti-patterns deve conter no mínimo 8 anti-patterns com severidade distribuída (CRITICAL, HIGH, MEDIUM, LOW)
-- O catálogo deve incluir detecção de APIs deprecated — identificar uso de APIs obsoletas e recomendar o equivalente moderno
-- O playbook deve ter no mínimo 8 padrões de transformação com exemplos de código antes/depois
-- A Fase 2 deve pausar e pedir confirmação antes de modificar qualquer arquivo
-- A Fase 3 deve validar o resultado (boot da aplicação + endpoints funcionando)
-
-### 3. Execução da Skill
-
-Execute sua skill nos 3 projetos e valide que ela funciona em todas as stacks.
-
-#### Projeto 1 — code-smells-project (Python/Flask)
-
-Invocar a skill no Claude Code:
-
-```bash
-claude "/refactor-arch"
-```
-
-> **Nota:** O comando acima é o exemplo com Claude Code. Se você estiver usando Gemini CLI ou Codex, utilize o comando equivalente para invocar uma skill na sua ferramenta.
-
-- Verificar que a Fase 1 detecta corretamente a stack e imprime o resumo
-- Verificar que a Fase 2 encontra no mínimo 5 dos problemas documentados na sua análise manual
-- Confirmar a execução da Fase 3
-- Verificar que a Fase 3:
-  - Cria a estrutura de diretórios baseada em MVC
-  - A aplicação inicia sem erros
-  - Os endpoints originais continuam respondendo
-- Salvar o relatório de auditoria (output da Fase 2) em `reports/audit-project-1.md`
-- Commitar o código refatorado do projeto no repositório
-
-#### Projeto 2 — ecommerce-api-legacy (Node.js/Express)
-
-Prove que sua skill é reutilizável em outro projeto de backend, mas com stack diferente.
-
-- Copiar a pasta `.claude/skills/refactor-arch/` para dentro de `ecommerce-api-legacy/`
-- Invocar a skill:
-
-```bash
-cd ../ecommerce-api-legacy
-claude "/refactor-arch"
-```
-
-- Verificar que as 3 fases executam corretamente neste projeto
-- Salvar o relatório em `reports/audit-project-2.md`
-- Commitar o código refatorado do projeto no repositório
-
-#### Projeto 3 — task-manager-api (Python/Flask)
-
-Agora o teste com um projeto Python/Flask que já possui alguma organização de camadas (models, routes, services, utils).
-
-- Copiar a pasta `.claude/skills/refactor-arch/` para dentro de `task-manager-api/`
-- Invocar a skill:
-
-```bash
-cd ../task-manager-api
-claude "/refactor-arch"
-```
-
-- Verificar que:
-  - A Fase 1 detecta corretamente Python/Flask como stack e identifica o domínio de Task Manager
-  - A Fase 2 identifica problemas mesmo em um projeto parcialmente organizado
-  - A Fase 3 melhora a estrutura sem quebrar a aplicação (todos os endpoints devem continuar respondendo)
-- Salvar o relatório em `reports/audit-project-3.md`
-- Commitar o código refatorado do projeto no repositório
-
-> **Nota:** Este projeto já possui alguma separação de camadas, mas isso não significa que a arquitetura está adequada. A skill deve identificar tanto problemas de código (segurança, performance, qualidade) quanto oportunidades de melhoria arquitetural. Se houver mudanças estruturais necessárias, a skill deve propô-las e executá-las.
-
-#### Validação
-
-Para cada projeto refatorado, valide o seguinte checklist:
-
-```markdown
-## Checklist de Validação
-
-### Fase 1 — Análise
-- [ ] Linguagem detectada corretamente
-- [ ] Framework detectado corretamente
-- [ ] Domínio da aplicação descrito corretamente
-- [ ] Número de arquivos analisados condiz com a realidade
-
-### Fase 2 — Auditoria
-- [ ] Relatório segue o template definido nos arquivos de referência
-- [ ] Cada finding tem arquivo e linhas exatos
-- [ ] Findings ordenados por severidade (CRITICAL → LOW)
-- [ ] Mínimo de 5 findings identificados
-- [ ] Detecção de APIs deprecated incluída (se aplicável)
-- [ ] Skill pausa e pede confirmação antes da Fase 3
-
-### Fase 3 — Refatoração
-- [ ] Estrutura de diretórios segue padrão MVC
-- [ ] Configuração extraída para módulo de config (sem hardcoded)
-- [ ] Models criados para abstrair dados
-- [ ] Views/Routes separadas para visualização ou roteamento
-- [ ] Controllers concentram o fluxo da aplicação
-- [ ] Error handling centralizado
-- [ ] Entry point claro
-- [ ] Aplicação inicia sem erros
-- [ ] Endpoints originais respondem corretamente
-```
-
-> **Dica:** Se a skill não detectou problemas suficientes ou a refatoração falhou, ajuste os arquivos de referência e execute novamente. É normal precisar de 2-4 iterações.
-
-## Entregável
-
-Repositório público no GitHub (fork do repositório base) contendo:
-
-- Skill completa em `.claude/skills/refactor-arch/` (dentro dos 3 projetos)
-- Código refatorado dos 3 projetos (resultado da execução da Fase 3, commitado no repositório)
-- Relatórios de auditoria em `reports/` (3 arquivos)
-- `README.md` atualizado
-
-### Estrutura do repositório
-
-Faça um fork do repositório base contendo os três projetos com code smells.
-
-> **Nota:** A estrutura abaixo usa Claude Code como exemplo (`.claude/skills/`). Se estiver usando outra ferramenta, adapte os caminhos conforme a convenção dela.
-
-```
-desafio-skills/
-├── README.md                              # Sua documentação
-│
-├── code-smells-project/                   # Projeto 1 — Python/Flask (API de E-commerce)
-│   ├── .claude/
-│   │   └── skills/
-│   │       └── refactor-arch/             # ← SUA SKILL AQUI
-│   │           ├── SKILL.md
-│   │           └── (arquivos de referência)
-│   ├── app.py
-│   ├── controllers.py
-│   ├── models.py
-│   ├── database.py
-│   └── requirements.txt
-│
-├── ecommerce-api-legacy/                  # Projeto 2 — Node.js/Express (LMS API com checkout)
-│   ├── .claude/
-│   │   └── skills/
-│   │       └── refactor-arch/             # ← CÓPIA DA SKILL
-│   │           └── ...
-│   ├── src/
-│   │   ├── app.js
-│   │   ├── AppManager.js
-│   │   └── utils.js
-│   ├── api.http
-│   └── package.json
-│
-├── task-manager-api/                      # Projeto 3 — Python/Flask (API de Task Manager)
-│   ├── .claude/
-│   │   └── skills/
-│   │       └── refactor-arch/             # ← CÓPIA DA SKILL
-│   │           └── ...
-│   ├── app.py
-│   ├── database.py
-│   ├── seed.py
-│   ├── requirements.txt
-│   ├── models/
-│   ├── routes/
-│   ├── services/
-│   └── utils/
-│
-└── reports/                               # Relatórios gerados
-    ├── audit-project-1.md                 # Saída da Fase 2 no projeto 1
-    ├── audit-project-2.md                 # Saída da Fase 2 no projeto 2
-    └── audit-project-3.md                 # Saída da Fase 2 no projeto 3
-```
-
-**O que você vai criar:**
-
-- `.claude/skills/refactor-arch/` — A skill completa (SKILL.md + arquivos de referência)
-- Código refatorado dos 3 projetos — resultado da execução da Fase 3, commitado no repositório
-- `reports/audit-project-{1,2,3}.md` — Relatório de auditoria de cada projeto
-- `README.md` — Documentação do seu processo
-
-**O que já vem pronto:**
-
-- `code-smells-project/` — API de E-commerce Python/Flask com code smells intencionais
-- `ecommerce-api-legacy/` — LMS API Node.js/Express (com fluxo de checkout) e problemas de implementação
-- `task-manager-api/` — API de Task Manager Python/Flask com organização parcial e problemas de segurança/qualidade
-
-> **Dica:** Cada projeto contém problemas intencionais de diferentes severidades (CRITICAL, HIGH, MEDIUM, LOW), incluindo falhas de segurança, violações arquiteturais e problemas de qualidade de código. Parte do desafio é identificá-los por conta própria através da análise manual do código.
-
-### README.md deve conter
-
-**A) Seção "Análise Manual":**
-
-- Lista dos problemas identificados manualmente em cada projeto
-- Classificação por severidade
-- Justificativa de por que cada problema é relevante
-
-**B) Seção "Construção da Skill":**
-
-- Decisões de design: como estruturou o SKILL.md e os arquivos de referência
-- Quais anti-patterns incluiu no catálogo e por quê
-- Como garantiu que a skill é agnóstica de tecnologia
-- Desafios encontrados e como resolveu
-
-**C) Seção "Resultados":**
-
-- Resumo dos relatórios de auditoria dos 3 projetos (quantos findings por severidade em cada)
-- Comparação antes/depois da estrutura de cada projeto
-- Checklist de validação preenchido para cada projeto
-- Screenshots ou logs mostrando as aplicações rodando após refatoração
-- Observações sobre como a skill se comportou em stacks diferentes
-
-**D) Seção "Como Executar":**
-
-- Pré-requisitos (a ferramenta escolhida — Claude Code, Gemini CLI ou Codex — instalada e configurada)
-- Comandos para executar a skill em cada projeto
-- Como validar que a refatoração funcionou
-
-### Ordem de execução sugerida
-
-**1. Analisar os projetos manualmente**
-
-Leia o código dos três projetos e documente os problemas encontrados.
-
-**2. Criar a skill**
-
-Escreva o SKILL.md e os arquivos de referência.
-
-**3. Executar nos 3 projetos**
-
-```bash
-# Projeto 1
-cd code-smells-project
-claude "/refactor-arch"
-
-# Projeto 2
-cd ../ecommerce-api-legacy
-claude "/refactor-arch"
-
-# Projeto 3
-cd ../task-manager-api
-claude "/refactor-arch"
-```
-
-Salve a saída da Fase 2 de cada projeto em `reports/audit-project-{1,2,3}.md`.
-
-**4. Iterar**
-
-Se a skill não detectou problemas suficientes ou a refatoração falhou, ajuste os arquivos de referência e execute novamente. É normal precisar de 2-4 iterações.
-
-## Critérios de Aceite
-
-A skill deve atingir os seguintes mínimos em **todos os 3 projetos**:
-
-| Critério | Requisito |
-|---|---|
-| Fase 1 detecta stack corretamente | OBRIGATÓRIO (3/3 projetos) |
-| Fase 2 encontra >= 5 findings | OBRIGATÓRIO (3/3 projetos) |
-| Fase 2 inclui pelo menos 1 CRITICAL ou HIGH | OBRIGATÓRIO (3/3 projetos) |
-| Fase 3 aplicação funciona após refatoração | OBRIGATÓRIO (3/3 projetos) |
-
-**IMPORTANTE:** Todos os critérios devem ser atingidos nos 3 projetos, não apenas em um!
-
-> **Sobre o projeto 3 (task-manager-api):** Este projeto já possui alguma organização. "aplicação funciona" significa que a API inicia sem erros e todos os endpoints continuam respondendo corretamente.
-
-## Referências
-
-- [Claude Code: Skills](https://docs.anthropic.com/en/docs/claude-code/skills) — Documentação oficial sobre como criar e estruturar Skills
-- [Claude Code: Overview](https://docs.anthropic.com/en/docs/claude-code/overview) — Visão geral do Claude Code e suas capacidades
-- [The Complete Guide to Building Skills for Claude (PDF)](https://resources.anthropic.com/hubfs/The-Complete-Guide-to-Building-Skill-for-Claude.pdf) — Guia completo da Anthropic sobre construção de Skills
-- [Equipping Agents for the Real World with Agent Skills](https://claude.com/blog/equipping-agents-for-the-real-world-with-agent-skills) — Blog oficial da Anthropic sobre Agent Skills
+1. `code-smells-project/` — API de E-commerce em **Python / Flask + SQLite** (monolito plano)
+2. `ecommerce-api-legacy/` — LMS API com checkout em **Node.js / Express + SQLite** (God Class + callbacks)
+3. `task-manager-api/` — API de Task Manager em **Python / Flask + Flask-SQLAlchemy** (parcialmente organizado)
 
 ---
 
-## Dicas Finais
+## Estrutura do Repositório
 
-- **Comece pela análise manual** — entender os problemas profundamente é essencial para criar uma skill que os detecte.
-- **O SKILL.md é um prompt** — ele instrui o agente sobre o que fazer, enquanto os arquivos de referência fornecem o conhecimento de domínio.
-- **Seja específico nos sinais de detecção** — "código ruim" não ajuda; "query SQL dentro de loop for" é acionável.
-- **Teste incrementalmente** — não tente criar a skill perfeita de primeira.
-- **A skill deve ser copiável** — se ela só funciona em um projeto específico, está acoplada demais. Teste nos 3 projetos para validar.
-- **Projetos diferentes exigem adaptação** — a Fase 3 de um projeto já parcialmente organizado não vai ter as mesmas transformações de um monolito. Sua skill deve se adaptar ao contexto.
-- **Pedir confirmação na Fase 2 é obrigatório** — o humano deve revisar o relatório antes de qualquer modificação.
-- **Consulte as referências do curso** — revise a documentação oficial da ferramenta escolhida e os materiais das aulas para relembrar a estrutura e anatomia de uma skill.
+```text
+mba-ia-refactor-projects-skill/
+├── README.md
+├── reports/
+│   ├── audit-project-1.md                   # Saída da Fase 1 + Fase 2 (code-smells-project)
+│   ├── audit-project-2.md                   # Saída da Fase 1 + Fase 2 (ecommerce-api-legacy)
+│   └── audit-project-3.md                   # Saída da Fase 1 + Fase 2 (task-manager-api)
+├── code-smells-project/
+│   ├── .agents/skills/refactor-arch/        # Skill agnóstica (SKILL.md + 5 referências)
+│   ├── config/ | database/ | models/ | controllers/ | routes/ | middlewares/ | services/
+│   ├── .env.example
+│   ├── app.py
+│   └── requirements.txt
+├── ecommerce-api-legacy/
+│   ├── .agents/skills/refactor-arch/        # Cópia idêntica da skill
+│   ├── src/
+│   │   ├── config/ | models/ | controllers/ | routes/ | middlewares/ | utils/
+│   │   └── app.js
+│   ├── .env.example
+│   ├── api.http
+│   └── package.json
+└── task-manager-api/
+    ├── .agents/skills/refactor-arch/        # Cópia idêntica da skill
+    ├── config/ | models/ | controllers/ | routes/ | middlewares/ | services/ | utils/
+    ├── .env.example
+    ├── app.py
+    ├── database.py
+    ├── seed.py
+    └── requirements.txt
+```
+
+---
+
+## A) Análise Manual
+
+Antes de projetar a skill, cada projeto legado foi inspecionado manualmente para mapear seus principais problemas arquiteturais, de segurança, performance e qualidade, usando a escala oficial (`CRITICAL`, `HIGH`, `MEDIUM`, `LOW`).
+
+### 1. `code-smells-project` (Python / Flask + SQLite)
+
+| # | Severidade | Problema | Localização Original | Justificativa / Impacto |
+|---|---|---|---|---|
+| 1 | **CRITICAL** | **SQL Injection generalizado e execução arbitrária de SQL** | `models.py:28, 47-50, 109-111, 289-299`; `app.py:59-78` | Todas as queries concatenam entrada do usuário com `+`, e `POST /admin/query` executa qualquer SQL enviado no body sem autenticação, permitindo bypass de login e destruição total do banco. |
+| 2 | **CRITICAL** | **Credenciais hardcoded, vazamento no `/health` e senhas em texto puro** | `app.py:7`; `controllers.py:285-290`; `models.py:72-103, 122-131`; `database.py:75-83` | `SECRET_KEY` fixa em código é retornada publicamente em `GET /health`; senhas são gravadas sem hash e expostas em `GET /usuarios` e `GET /usuarios/<id>`. |
+| 3 | **CRITICAL** | **God Modules misturando 4 domínios e camadas** | `models.py:1-314`; `controllers.py:1-292` | Um único `models.py` concentra SQL, validação de estoque e regra de desconto para produtos, usuários, pedidos e relatórios; `controllers.py` mistura HTTP, DB direto e notificações. |
+| 4 | **HIGH** | **Conexão SQLite global mutável e ausência de tratamento centralizado de erros** | `database.py:4-11`; `controllers.py:5-292` | Um único `db_connection` global com `check_same_thread=False` gera riscos de concorrência; 16 blocos `try/except Exception` repetidos vazam `str(e)` com HTTP 500. |
+| 5 | **MEDIUM** | **Queries N+1 na listagem de pedidos e agregações redundantes** | `models.py:171-254` | `get_pedidos_usuario` e `get_todos_pedidos` abrem cursores aninhados (`cursor2`/`cursor3`) por pedido e por item (`1 + P + P*I` queries); `relatorio_vendas` faz 5 scans separados em `pedidos`. |
+| 6 | **MEDIUM** | **Duplicação de código, falta de validação e `DEBUG=True` em produção** | `controllers.py:24-96, 118-121, 188-206`; `app.py:8, 88` | Validação de produto copiada e divergente entre criar/atualizar, casts `float()` sem proteção, `quantidade` negativa não bloqueada e debugger Werkzeug exposto em `0.0.0.0`. |
+| 7 | **LOW** | **Magic numbers e logging ad-hoc com `print()`** | `models.py:257-262`; `controllers.py:47-52, 208-210`; `app.py:83-86` | Faixas de desconto (`10000`, `0.1`, `5000`, `0.05`), limites de nome e status espalhados pelo código; `print()` concatenado em vez de `logging` estruturado. |
+| 8 | **LOW** | **Imports não utilizados e stub morto de cancelamento** | `database.py:2, 22`; `models.py:2`; `controllers.py:249-250` | `os` e `sqlite3` importados sem uso, coluna `produtos.ativo` ignorada e cancelamento de pedido apenas imprime `"Devolver estoque"` sem restaurar o estoque. |
+
+### 2. `ecommerce-api-legacy` (Node.js / Express + SQLite)
+
+| # | Severidade | Problema | Localização Original | Justificativa / Impacto |
+|---|---|---|---|---|
+| 1 | **CRITICAL** | **God Class (`AppManager`) concentrando todas as camadas** | `src/AppManager.js:4-139` | Uma única classe inicializa SQLite, cria tabelas, faz seed, registra rotas Express, valida entrada, processa pagamento, grava auditoria e gera relatórios, inviabilizando testes isolados. |
+| 2 | **CRITICAL** | **Credenciais hardcoded e log de cartão + chave de gateway em texto puro** | `src/utils.js:1-7`; `src/AppManager.js:45` | `dbPass` e `paymentGatewayKey` (`pk_live_...`) estão hardcoded, e o checkout imprime o número completo do cartão e a chave de pagamento no stdout (violação grave de PCI-DSS). |
+| 3 | **CRITICAL** | **Criptografia caseira quebrada (`badCrypto`) e quebra de integridade referencial** | `src/utils.js:17-23`; `src/AppManager.js:18, 131-137` | `badCrypto` repete os 2 primeiros caracteres Base64 da senha sem salt; `DELETE /api/users/:id` apaga o usuário deixando matrículas e pagamentos órfãos no banco; checkout executa 4 `INSERT`s sem transação. |
+| 4 | **HIGH** | **Callback Hell (5–6 níveis), estado global mutável e erros ignorados** | `src/AppManager.js:37-128, 133-136`; `src/utils.js:9-15` | Callbacks profundamente aninhados com contadores manuais (`coursesPending`, `enrPending`) e callbacks sem checagem de `err`; `globalCache` cresce sem limite (memory leak) e não há middleware de erro no Express. |
+| 5 | **MEDIUM** | **Queries N+1 aninhadas no relatório financeiro** | `src/AppManager.js:83-128` | O endpoint faz 1 query para cursos, 1 por curso para matrículas e 2 por matrícula (usuário e pagamento), resultando em `1 + C + 2E` queries em vez de um único `LEFT JOIN`. |
+| 6 | **MEDIUM** | **Validação ausente, padrão legado (`sqlite3.verbose()`, `self = this`) e respostas inconsistentes** | `src/AppManager.js:1, 26-35, 46, 68, 135` | `card` numérico causa `TypeError` (500), ausência de senha cai em fallback `"123456"`, `sqlite3.verbose()` ativo em runtime, `self = this` pré-Promise e mistura de `res.send(texto)` com `res.json()`. |
+| 7 | **LOW** | **Nomes crípticos de variáveis e magic constants** | `src/AppManager.js:29-33, 46, 89, 102`; `src/utils.js:6, 19-22` | Variáveis `u`, `e`, `p`, `cid`, `cc`, `c`, `enr` e regra `cc.startsWith("4")` inline prejudicam legibilidade e manutenção. |
+| 8 | **LOW** | **Código morto e exports/imports não utilizados** | `src/AppManager.js:2`; `src/utils.js:2-5, 9-10, 25` | `totalRevenue` é importado sem uso, `globalCache` nunca é lido e chaves como `dbUser`/`dbPass`/`smtpUser` nunca são referenciadas. |
+
+### 3. `task-manager-api` (Python / Flask + Flask-SQLAlchemy)
+
+| # | Severidade | Problema | Localização Original | Justificativa / Impacto |
+|---|---|---|---|---|
+| 1 | **CRITICAL** | **Hash MD5 sem salt + exposição do hash de senha na API + token forjado** | `models/user.py:16-32`; `routes/user_routes.py:33, 85, 129, 207-211` | Senhas são armazenadas com MD5 sem salt, `User.to_dict()` retorna `'password'` em 4 endpoints e `/login` emite `'fake-jwt-token-' + str(user.id)` trivialmente falsificável. |
+| 2 | **CRITICAL** | **Segredos hardcoded (`SECRET_KEY` e credenciais SMTP) e integridade referencial quebrada** | `app.py:13`; `services/notification_service.py:7-10`; `routes/report_routes.py:211-223` | `SECRET_KEY` e senha SMTP (`'senha123'`) estão hardcoded; `DELETE /categories/<id>` deixa `tasks.category_id` órfão sem `PRAGMA foreign_keys=ON` nem `ondelete`. |
+| 3 | **HIGH** | **Fat Routes sem Controllers, CRUD de Categorias deslocado e 11 `except:` nus** | `routes/task_routes.py:11-299`; `routes/report_routes.py:157-223`; `routes/user_routes.py:130, 149` | Apesar de existir pasta `routes/`, toda regra de negócio, validação e query ORM está dentro das rotas, `/categories` está acoplado em `report_routes.py` e `except:` genérico silencia falhas sem middleware de erro. |
+| 4 | **MEDIUM** | **APIs deprecated (`datetime.utcnow()`, `Model.query.get()` e `type(x) == list`)** | `models/*.py`; `routes/*.py`; `seed.py`; `utils/helpers.py` | 23 chamadas a `datetime.utcnow()` (deprecated no Python 3.12+) e 16 chamadas a `Model.query.get()` (deprecated no SQLAlchemy 2.0 com `LegacyAPIWarning`), além de `type(tags) == list`. |
+| 5 | **MEDIUM** | **Queries N+1 (2N+1 em `/tasks`, N+1 em `/users`, `/categories` e `/reports/summary`)** | `routes/task_routes.py:14-59`; `routes/user_routes.py:12-24`; `routes/report_routes.py:15-68, 159-164` | `/tasks` executa `User.query.get` e `Category.query.get` dentro do loop; `/reports/summary` executa `15 + N` queries e carrega todas as tasks em memória. |
+| 6 | **MEDIUM** | **Duplicação extensa, validação frágil (500 em query params) e `debug=True`** | `routes/task_routes.py:30-39, 260-265`; `routes/report_routes.py:196`; `app.py:34` | Regra `overdue` copiada 6 vezes (apesar de `Task.is_overdue()` existir), `int(priority)` sem tratamento causa 500 e `app.run(debug=True, host='0.0.0.0')` expõe debugger. |
+| 7 | **LOW** | **Magic numbers, variáveis crípticas e `print()` em vez de `logging`** | `routes/task_routes.py:96-114, 149-234`; `routes/report_routes.py:24-28, 45` | Literais (`3`, `200`, `1..5`, `7`), nomes (`t`, `u`, `c`, `p1..p5`) e `print()` sem nível ou timestamp. |
+| 8 | **LOW** | **Código morto, imports e dependências não utilizados** | `utils/helpers.py:1-116`; `services/notification_service.py`; `requirements.txt:4-6` | Toda `utils/helpers.py` (incluindo constantes e `process_task_data`), `NotificationService`, diversos imports (`os, sys, json, time, math, hashlib`) e pacotes (`requests`, `marshmallow`, `python-dotenv`) não eram usados. |
+
+---
+
+## B) Construção da Skill
+
+### 1. Decisões de Design e Estrutura
+
+Optamos pela convenção do **padrão aberto `.agents/skills/refactor-arch/`**, que é reconhecida nativamente por **Gemini CLI**, **OpenAI Codex** e **Antigravity**, mantendo exatamente o nome obrigatório `refactor-arch` e o arquivo principal `SKILL.md`.
+
+```text
+.agents/skills/refactor-arch/
+├── SKILL.md                                # Orquestração das 3 fases + Hard Gate de confirmação
+└── references/
+    ├── project-analysis.md                 # Área 1: Heurísticas de detecção de stack, DB e topologia
+    ├── anti-patterns-catalog.md            # Área 2: Catálogo com 14 anti-patterns (CRITICAL → LOW) + APIs deprecated
+    ├── report-template.md                  # Área 3: Templates padronizados das Fases 1, 2 e 3
+    ├── mvc-architecture-guidelines.md      # Área 4: Diretrizes do padrão MVC alvo e adaptação por maturidade
+    └── refactoring-playbook.md             # Área 5: 12 padrões concretos antes/depois + protocolo de validação
+```
+
+- **`SKILL.md` enxuto e disciplinado:** carrega cada arquivo de referência *just-in-time* por fase, impõe execução estritamente sequencial (`Fase 1 → Fase 2 → Confirmação Humana → Fase 3`), proíbe qualquer modificação de arquivo antes da confirmação (`HARD GATE` com tabela anti-racionalização) e exige citação exata de `arquivo:linha` verificada na leitura dos fontes.
+- **Separação das 5 áreas de conhecimento em `references/`:** cada arquivo foca em uma responsabilidade única, mantendo o prompt principal claro e facilitando evolução incremental.
+
+### 2. Catálogo de Anti-Patterns Incluídos (`AP-01` a `AP-14`)
+
+Foram catalogados **14 anti-patterns** (acima do mínimo de 8) distribuídos nas 4 severidades:
+
+- **CRITICAL (5):** `AP-01` SQL Injection & Execução Arbitrária de SQL; `AP-02` Credenciais Hardcoded & Exposição de Dados Sensíveis; `AP-03` God Class / God Module; `AP-04` Criptografia Quebrada, Auth Fraca & Endpoints Destrutivos Sem Proteção; `AP-05` Integridade Referencial Quebrada & Escritas Multi-Etapa Não Atômicas.
+- **HIGH (4):** `AP-06` Fat Routes / Fat Controllers & Domínios Misturados; `AP-07` Estado Global Mutável & Alto Acoplamento (Sem DI); `AP-08` Callback Hell & Erros Assíncronos Ignorados; `AP-09` Ausência de Error Handling Centralizado & `except:` Genérico.
+- **MEDIUM (3):** `AP-10` Queries N+1 & Agregações Ineficientes; `AP-11` **APIs Deprecated & Padrões Obsoletos** (Python 3.12+ `datetime.utcnow()`, SQLAlchemy 2.0 `Model.query.get()`, `type(x) == list`, Node/Express `new Buffer()`, `url.parse()`, `req.param()`, `sqlite3.verbose()`, callbacks legados); `AP-12` Duplicação de Código, Falta de Validação & Debug em Produção.
+- **LOW (2):** `AP-13` Magic Numbers, Nomenclatura Ruim & Logging Ad-Hoc; `AP-14` Código Morto & Imports/Dependências Não Utilizados.
+
+O playbook (`references/refactoring-playbook.md`) fornece **12 padrões de transformação antes/depois (`P-01` a `P-12`)** mapeados diretamente aos anti-patterns, além de um protocolo explícito de validação de boot, smoke test de endpoints e regressão de segurança.
+
+### 3. Como Garantimos Independência de Tecnologia
+
+- **Zero acoplamento aos projetos do desafio:** nenhum nome de arquivo, tabela, classe ou campo específico dos 3 projetos aparece no `SKILL.md` ou nos arquivos de referência.
+- **Heurísticas multi-ecossistema:** `project-analysis.md` cobre manifestos e frameworks de Python, JavaScript/TypeScript, Go, Java, Ruby, PHP, Rust e C#.
+- **Sinais de detecção observáveis e transversais:** cada anti-pattern descreve padrões de código concretos (ex.: concatenação de SQL, queries dentro de loops `for`/`forEach`, ausência de middleware de erro de 4 argumentos ou `@app.errorhandler`), não regras presas a uma única biblioteca.
+- **Adaptação por maturidade arquitetural:** `mvc-architecture-guidelines.md` distingue explicitamente projetos monolíticos (decomposição completa) de projetos parcialmente organizados (preservar ORM/Blueprints válidos, introduzir `config/`, `controllers/`, `middlewares/` e separar domínios deslocados).
+- **Portabilidade comprovada:** a pasta `.agents/skills/refactor-arch/` foi copiada de forma byte-a-byte idêntica (`diff -rq`) para os 3 projetos e testada em contexto isolado em cada um deles.
+
+### 4. Desafios Encontrados e Soluções
+
+1. **Preservar compatibilidade de contratos legados sem manter vulnerabilidades:**
+   - No Projeto 2 (`ecommerce-api-legacy`), o `api.http` usa chaves abreviadas (`usr`, `eml`, `pwd`, `c_id`, `card`). Mantivemos 100% de compatibilidade na borda HTTP do controller (aceitando também aliases legíveis), traduzindo imediatamente para nomes descritivos internamente.
+   - No Projeto 1 (`code-smells-project`), o endpoint `POST /admin/query` executava SQL arbitrário sem auth: removê-lo foi necessário por segurança crítica, enquanto `POST /admin/reset-db` foi protegido por `X-Admin-Token` via variável de ambiente.
+2. **Eliminar 100% dos warnings de APIs deprecated no Python 3.12+ e SQLAlchemy 2.0:**
+   - Substituir `datetime.utcnow()` por `datetime.now(timezone.utc)` exigiu padronizar a comparação com timestamps armazenados no SQLite (usando um helper único `utc_now()`), validado executando Python com `-W error::DeprecationWarning` e `LegacyAPIWarning` configurado como erro fatal.
+3. **Diferenças entre projeto monolítico e parcialmente organizado:**
+   - No Projeto 3 (`task-manager-api`), já havia `models/`, `routes/`, `services/` e `utils/`. A skill preservou a estrutura SQLAlchemy e `seed.py`, introduzindo os blocos ausentes (`config/`, `controllers/`, `middlewares/`), extraindo `routes/category_routes.py` de `report_routes.py` e eliminando código morto.
+
+---
+
+## C) Resultados
+
+### 1. Resumo dos Relatórios de Auditoria (Fase 2)
+
+Os relatórios completos gerados pela execução da skill estão salvos em `reports/`:
+
+| Projeto | Stack | Arquivos | CRITICAL | HIGH | MEDIUM | LOW | Total | Relatório |
+|---|---|---:|---:|---:|---:|---:|---:|---|
+| `code-smells-project` | Python + Flask 3.1.1 | 4 (~780 LOC) | 8 | 3 | 5 | 3 | **19** | [reports/audit-project-1.md](reports/audit-project-1.md) |
+| `ecommerce-api-legacy` | Node.js + Express 4 | 3 (~180 LOC) | 8 | 7 | 5 | 4 | **24** | [reports/audit-project-2.md](reports/audit-project-2.md) |
+| `task-manager-api` | Python + Flask 3.0 + SQLAlchemy 2 | 15 (~1.158 LOC) | 6 | 6 | 9 | 5 | **26** | [reports/audit-project-3.md](reports/audit-project-3.md) |
+
+### 2. Comparação Antes / Depois da Estrutura
+
+#### Projeto 1 — `code-smells-project` (Python / Flask)
+
+```text
+ANTES (Monolito plano — 4 arquivos)           DEPOIS (MVC modular)
+code-smells-project/                          code-smells-project/
+├── app.py                                    ├── .env.example
+├── controllers.py                            ├── app.py                     # Composition root (create_app)
+├── database.py                               ├── config/
+├── models.py                                 │   └── settings.py            # Env vars + constantes de domínio
+└── requirements.txt                          ├── database/
+                                              │   └── connection.py          # Conexão por request (Flask g) + FK + seed
+                                              ├── models/
+                                              │   ├── produto_model.py
+                                              │   ├── usuario_model.py
+                                              │   ├── pedido_model.py        # Transação atômica + LEFT JOIN único
+                                              │   └── relatorio_model.py     # Agregação SQL única
+                                              ├── controllers/
+                                              │   ├── produto_controller.py
+                                              │   ├── usuario_controller.py
+                                              │   ├── pedido_controller.py
+                                              │   ├── relatorio_controller.py
+                                              │   └── system_controller.py
+                                              ├── routes/
+                                              │   ├── produto_routes.py
+                                              │   ├── usuario_routes.py
+                                              │   ├── pedido_routes.py
+                                              │   ├── relatorio_routes.py
+                                              │   └── system_routes.py
+                                              ├── middlewares/
+                                              │   └── error_handler.py       # Exceções tipadas + @app.errorhandler
+                                              └── services/
+                                                  └── notification_service.py
+```
+
+#### Projeto 2 — `ecommerce-api-legacy` (Node.js / Express)
+
+```text
+ANTES (God Class — 3 arquivos)                DEPOIS (MVC com DI + async/await)
+ecommerce-api-legacy/                         ecommerce-api-legacy/
+├── package.json                              ├── .env.example
+├── api.http                                  ├── package.json
+└── src/                                      ├── api.http
+    ├── app.js                                └── src/
+    ├── AppManager.js                             ├── app.js                 # Composition root (createApp)
+    └── utils.js                                  ├── config/
+                                                  │   ├── settings.js        # process.env + constantes
+                                                  │   └── database.js        # Adapter Promisified + FK CASCADE + tx
+                                                  ├── models/
+                                                  │   ├── courseModel.js
+                                                  │   ├── userModel.js
+                                                  │   ├── checkoutModel.js   # Transação atômica
+                                                  │   └── reportModel.js     # LEFT JOIN único (zero N+1)
+                                                  ├── controllers/
+                                                  │   ├── checkoutController.js
+                                                  │   ├── reportController.js
+                                                  │   ├── userController.js
+                                                  │   └── healthController.js
+                                                  ├── routes/
+                                                  │   ├── checkoutRoutes.js
+                                                  │   ├── reportRoutes.js
+                                                  │   ├── userRoutes.js
+                                                  │   └── systemRoutes.js
+                                                  ├── middlewares/
+                                                  │   └── errorHandler.js    # AppError + asyncHandler + 4-arg middleware
+                                                  └── utils/
+                                                      ├── crypto.js          # scrypt + salt + maskCardNumber
+                                                      └── logger.js          # Logger estruturado JSON
+```
+
+#### Projeto 3 — `task-manager-api` (Python / Flask-SQLAlchemy)
+
+```text
+ANTES (Parcialmente organizado — sem MVC)     DEPOIS (MVC completo + SQLAlchemy 2.0)
+task-manager-api/                             task-manager-api/
+├── app.py                                    ├── .env.example
+├── database.py                               ├── app.py                     # Composition root (create_app)
+├── seed.py                                   ├── database.py                # PRAGMA foreign_keys=ON
+├── requirements.txt                          ├── seed.py                    # Modernizado (utc_now + create_app)
+├── models/ (category, task, user)            ├── requirements.txt           # Sem dependências mortas
+├── routes/                                   ├── config/
+│   ├── task_routes.py (fat route)            │   └── settings.py            # dotenv + constantes centralizadas
+│   ├── user_routes.py (fat route)            ├── models/ (category, task, user — werkzeug hash, sem leak, FK cascade)
+│   └── report_routes.py (+ categories!)      ├── controllers/
+├── services/                                 │   ├── task_controller.py     # joinedload + agregação SQL
+│   └── notification_service.py (hardcoded)   │   ├── user_controller.py     # token assinado + GROUP BY
+└── utils/                                    │   ├── category_controller.py # domínio separado
+    └── helpers.py (dead code)                │   ├── report_controller.py   # agregação SQL única
+                                              │   └── system_controller.py
+                                              ├── routes/ (thin blueprints: task, user, category, report, system)
+                                              ├── middlewares/
+                                              │   └── error_handler.py       # AppError + SQLAlchemyError rollback
+                                              ├── services/
+                                              │   └── notification_service.py # DI para SmtpConfig
+                                              └── utils/
+                                                  └── helpers.py             # Somente helpers ativos (utc_now, etc.)
+```
+
+### 3. Checklist de Validação por Projeto
+
+#### Projeto 1 — `code-smells-project`
+- **Fase 1 — Análise**
+  - [x] Linguagem detectada corretamente (`Python 3.14`)
+  - [x] Framework detectado corretamente (`Flask 3.1.1`)
+  - [x] Domínio da aplicação descrito corretamente (E-commerce REST API)
+  - [x] Número de arquivos analisados condiz com a realidade (`4 arquivos / ~780 LOC`)
+- **Fase 2 — Auditoria**
+  - [x] Relatório segue o template definido nos arquivos de referência
+  - [x] Cada finding tem arquivo e linhas exatos
+  - [x] Findings ordenados por severidade (`CRITICAL → LOW`)
+  - [x] Mínimo de 5 findings identificados (`19 findings`: 8 CRITICAL, 3 HIGH, 5 MEDIUM, 3 LOW)
+  - [x] Detecção de APIs deprecated / padrões obsoletos incluída (`AP-11`)
+  - [x] Skill pausa e pede confirmação antes da Fase 3
+- **Fase 3 — Refatoração**
+  - [x] Estrutura de diretórios segue padrão MVC
+  - [x] Configuração extraída para módulo de config (sem hardcoded)
+  - [x] Models criados para abstrair dados
+  - [x] Views/Routes separadas para roteamento (`routes/` Blueprints)
+  - [x] Controllers concentram o fluxo da aplicação
+  - [x] Error handling centralizado (`middlewares/error_handler.py`)
+  - [x] Entry point claro (`app.py` com `create_app()`)
+  - [x] Aplicação inicia sem erros
+  - [x] Endpoints originais respondem corretamente (nota de segurança: backdoor `POST /admin/query` removido e `POST /admin/reset-db` protegido por `X-Admin-Token`)
+
+#### Projeto 2 — `ecommerce-api-legacy`
+- **Fase 1 — Análise**
+  - [x] Linguagem detectada corretamente (`JavaScript / Node.js`)
+  - [x] Framework detectado corretamente (`Express ^4.18.2`)
+  - [x] Domínio da aplicação descrito corretamente (LMS / E-commerce checkout API)
+  - [x] Número de arquivos analisados condiz com a realidade (`3 arquivos / ~180 LOC`)
+- **Fase 2 — Auditoria**
+  - [x] Relatório segue o template definido nos arquivos de referência
+  - [x] Cada finding tem arquivo e linhas exatos
+  - [x] Findings ordenados por severidade (`CRITICAL → LOW`)
+  - [x] Mínimo de 5 findings identificados (`24 findings`: 8 CRITICAL, 7 HIGH, 5 MEDIUM, 4 LOW)
+  - [x] Detecção de APIs deprecated / padrões obsoletos incluída (`AP-11`)
+  - [x] Skill pausa e pede confirmação antes da Fase 3
+- **Fase 3 — Refatoração**
+  - [x] Estrutura de diretórios segue padrão MVC
+  - [x] Configuração extraída para módulo de config (`src/config/settings.js`, sem hardcoded)
+  - [x] Models criados para abstrair dados (`src/models/`)
+  - [x] Views/Routes separadas para roteamento (`src/routes/`)
+  - [x] Controllers concentram o fluxo da aplicação (`src/controllers/`)
+  - [x] Error handling centralizado (`src/middlewares/errorHandler.js`)
+  - [x] Entry point claro (`src/app.js` com `createApp()`)
+  - [x] Aplicação inicia sem erros
+  - [x] Endpoints originais respondem corretamente (`POST /api/checkout`, `GET /api/admin/financial-report`, `DELETE /api/users/:id`, além de `GET /health`)
+
+#### Projeto 3 — `task-manager-api`
+- **Fase 1 — Análise**
+  - [x] Linguagem detectada corretamente (`Python 3`)
+  - [x] Framework detectado corretamente (`Flask 3.0.0 + Flask-SQLAlchemy 3.1.1`)
+  - [x] Domínio da aplicação descrito corretamente (Task Manager REST API — 22 endpoints)
+  - [x] Número de arquivos analisados condiz com a realidade (`15 arquivos / ~1.158 LOC`)
+- **Fase 2 — Auditoria**
+  - [x] Relatório segue o template definido nos arquivos de referência
+  - [x] Cada finding tem arquivo e linhas exatos
+  - [x] Findings ordenados por severidade (`CRITICAL → LOW`)
+  - [x] Mínimo de 5 findings identificados (`26 findings`: 6 CRITICAL, 6 HIGH, 9 MEDIUM, 5 LOW)
+  - [x] Detecção de APIs deprecated incluída (`datetime.utcnow()`, `Model.query.get()`, `type(x) == list`)
+  - [x] Skill pausa e pede confirmação antes da Fase 3
+- **Fase 3 — Refatoração**
+  - [x] Estrutura de diretórios segue padrão MVC
+  - [x] Configuração extraída para módulo de config (`config/settings.py` com `python-dotenv`, sem hardcoded)
+  - [x] Models criados/modernizados para abstrair dados (SQLAlchemy 2.0 + `werkzeug` hashing + FK cascade)
+  - [x] Views/Routes separadas para roteamento (`routes/category_routes.py` separado de `report_routes.py`)
+  - [x] Controllers concentram o fluxo da aplicação (`controllers/`)
+  - [x] Error handling centralizado (`middlewares/error_handler.py`)
+  - [x] Entry point claro (`app.py` com `create_app()`)
+  - [x] Aplicação inicia sem erros (e zero `DeprecationWarning` / `LegacyAPIWarning`)
+  - [x] Todos os 22 endpoints originais respondem corretamente
+
+### 4. Logs de Validação das Aplicações Rodando Após Refatoração
+
+#### Projeto 1 — `code-smells-project` (Boot live + 18 verificações de endpoints e segurança)
+```text
+2026-12-16 17:48:04,737 [INFO] controllers.produto_controller: Listing products count=10
+2026-12-16 17:48:04,740 [INFO] controllers.produto_controller: Product created produto_id=11
+2026-12-16 17:48:04,809 [INFO] controllers.usuario_controller: User created usuario_id=4
+2026-12-16 17:48:04,875 [INFO] controllers.usuario_controller: User authenticated usuario_id=4
+2026-12-16 17:48:04,877 [INFO] services.notification_service: Order created notification dispatched: pedido_id=1 usuario_id=4
+2026-12-16 17:48:04,880 [INFO] services.notification_service: Order cancelled notification dispatched (stock restored): pedido_id=1
+PROJECT 1 VALIDATION PASSED: ALL 18 CHECKS OK, ZERO DEPRECATION WARNINGS!
+
+P1 LIVE /health: {"ambiente": "development", "counts": {"pedidos": 0, "produtos": 10, "usuarios": 3}, "database": "connected", "status": "ok", "versao": "1.0.0"}
+P1 LIVE /produtos count: 10
+```
+
+#### Projeto 2 — `ecommerce-api-legacy` (Servidor Express live + 12 verificações HTTP + cascata)
+```text
+{"timestamp":"2026-12-16T20:49:51.384Z","level":"INFO","message":"Processing payment","meta":{"card":"****4444","courseId":2}}
+{"timestamp":"2026-12-16T20:49:51.421Z","level":"INFO","message":"Checkout completed","meta":{"userId":2,"courseId":2,"enrollmentId":2}}
+{"timestamp":"2026-12-16T20:49:51.425Z","level":"INFO","message":"Processing payment","meta":{"card":"****4444","courseId":1}}
+{"timestamp":"2026-12-16T20:49:51.436Z","level":"INFO","message":"User deleted with cascaded records","meta":{"userId":1}}
+PROJECT 2 VALIDATION PASSED: ALL 12 CHECKS OK!
+```
+
+#### Projeto 3 — `task-manager-api` (Seed + Boot live + 22 endpoints com `-W error::DeprecationWarning` e `LegacyAPIWarning`)
+```text
+Seed concluído com sucesso!
+  3 usuários
+  4 categorias
+  10 tasks
+2026-12-16 17:52:33,044 [INFO] controllers.task_controller: Task created task_id=11
+2026-12-16 17:52:33,120 [INFO] controllers.user_controller: User created user_id=4
+2026-12-16 17:52:33,189 [INFO] controllers.user_controller: User logged in user_id=4
+2026-12-16 17:52:33,272 [INFO] controllers.category_controller: Category deleted category_id=4
+PROJECT 3 VALIDATION PASSED: ALL 22 ENDPOINTS + SECURITY + ZERO DEPRECATION/LEGACY WARNINGS!
+
+P3 LIVE /health: {"status": "ok", "timestamp": "2026-12-16 20:53:11.972986"}
+P3 LIVE /tasks count: 10 | /categories count: 4
+```
+
+### 5. Observações sobre o Comportamento Cross-Stack da Skill
+
+- **Python / Flask monolítico (`code-smells-project`):** a skill identificou prontamente todas as injeções SQL, o backdoor `/admin/query`, a conexão global e as consultas N+1, decompondo 4 arquivos planos em 7 pacotes MVC idiomáticos com Flask Blueprints e `g` teardown.
+- **Node.js / Express (`ecommerce-api-legacy`):** sem alterar uma única linha da skill, ela detectou a God Class, callbacks aninhados com contadores manuais, `badCrypto`, log de cartão e órfãos no `DELETE`, traduzindo os mesmos conceitos MVC para Express Routers, fábricas com DI, adapter `sqlite3` Promisified e middleware de erro de 4 argumentos.
+- **Python / Flask-SQLAlchemy parcialmente organizado (`task-manager-api`):** a skill reconheceu que pastas `models/` e `routes/` já existiam, mas flagrou as violações reais (fat routes, `/categories` em `report_routes.py`, MD5, `User.to_dict()` vazando senha, 2N+1, e 39 ocorrências de APIs deprecated), elevando o projeto ao padrão MVC completo sem reescrever o que já fazia sentido.
+
+---
+
+## D) Como Executar
+
+### Pré-requisitos
+
+- **Ferramenta agêntica compatível com o padrão aberto `.agents/skills/`:**
+  - **Gemini CLI** (`gemini`), **OpenAI Codex** (`codex`) ou **Antigravity**
+  - *(Caso utilize Claude Code, basta criar um symlink ou copiar `.agents/skills/refactor-arch` para `.claude/skills/refactor-arch`.)*
+- **Runtimes para validação das aplicações:**
+  - **Python 3.12+** (com `uv` ou `pip`/`venv`)
+  - **Node.js 20+** (com `npm` ou `bun`)
+
+### Invocando a Skill em Cada Projeto
+
+```bash
+# Projeto 1 — Python / Flask (E-commerce)
+cd code-smells-project
+gemini "Execute a skill refactor-arch neste projeto"
+
+# Projeto 2 — Node.js / Express (LMS Checkout)
+cd ../ecommerce-api-legacy
+gemini "Execute a skill refactor-arch neste projeto"
+
+# Projeto 3 — Python / Flask-SQLAlchemy (Task Manager)
+cd ../task-manager-api
+gemini "Execute a skill refactor-arch neste projeto"
+```
+
+> Em ferramentas com invocação direta por slash command (como Codex ou Antigravity), utilize `/refactor-arch` dentro do diretório do projeto desejado. A skill executará as Fases 1 e 2, exibirá o relatório completo e **pausará aguardando confirmação `[y/n]`** antes de modificar qualquer arquivo na Fase 3.
+
+### Executando e Validando os 3 Projetos Refatorados
+
+#### 1. `code-smells-project` (Python / Flask)
+```bash
+cd code-smells-project
+uv venv && source .venv/bin/activate
+uv pip install -r requirements.txt
+cp .env.example .env
+python app.py
+# Em outro terminal:
+curl http://127.0.0.1:5000/health
+curl http://127.0.0.1:5000/produtos
+```
+
+#### 2. `ecommerce-api-legacy` (Node.js / Express)
+```bash
+cd ecommerce-api-legacy
+npm install   # ou: bun install
+cp .env.example .env
+npm start     # ou: node src/app.js
+# Em outro terminal:
+curl http://127.0.0.1:3000/health
+curl http://127.0.0.1:3000/api/admin/financial-report
+```
+
+#### 3. `task-manager-api` (Python / Flask-SQLAlchemy)
+```bash
+cd task-manager-api
+uv venv && source .venv/bin/activate
+uv pip install -r requirements.txt
+cp .env.example .env
+python seed.py
+python app.py
+# Em outro terminal:
+curl http://127.0.0.1:5000/health
+curl http://127.0.0.1:5000/tasks
+curl http://127.0.0.1:5000/reports/summary
+```
